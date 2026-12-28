@@ -1,4 +1,4 @@
-# LOCAL AI — Image Studio (`Diffusers` + `Gradio` on Google Colab Tesla T4)
+# colab-uncensored-ai — Image Studio (`Diffusers` + `Gradio` on Google Colab Tesla T4)
 
 > **Status:** Tested & working end-to-end on Google Colab Tesla T4 (`Text to Image`, `Image to Image`, and `Inpainting`).
 > Written in plain language so anyone (human or AI agent) can understand **what each feature does**, **why we use it**, and **how to run it**.

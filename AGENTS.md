@@ -1,6 +1,6 @@
-# AGENTS.md — LOCAL AI
+# AGENTS.md — colab-uncensored-ai
 
-Concise context for any AI coding assistant working in `D:\Project\LOCAL AI`.
+Concise context for any AI coding assistant working in this repository.
 
 ## Hardware & Environment
 - **Local PC:** Windows 11, **AMD Radeon(TM) Graphics** (**512 MB** dedicated VRAM), **15.39 GB** usable RAM.

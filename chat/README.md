@@ -1,4 +1,4 @@
-# LOCAL AI — Chat (`Ollama` on Google Colab Tesla T4)
+# colab-uncensored-ai — Chat (`Ollama` on Google Colab Tesla T4)
 
 > **Status:** Tested & working end-to-end (PC browser UI ↔ Cloudflare Tunnel ↔ Colab Tesla T4 Ollama).
 > Written in plain language so anyone (human or AI agent) can understand **what each part does**, **why it is here**, and **how to run it**.

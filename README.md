@@ -1,4 +1,4 @@
-# LOCAL AI
+# colab-uncensored-ai
 
 Two verified, ready-to-run **Google Colab GPU** setups for running open-weight **chat (text AI)** and **image generation/editing** models from a regular Windows PC with limited graphics memory (**AMD Radeon(TM) Graphics**, **512 MB** dedicated VRAM, **15.39 GB** usable RAM).
 

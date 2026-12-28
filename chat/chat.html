@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Local AI Chat (Colab GPU)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0f1117;
+      color: #e6e8ee;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      background: #171a23;
+      border-bottom: 1px solid #262b38;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header h1 { font-size: 16px; font-weight: 600; color: #fff; }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      flex: 1;
+      justify-content: flex-end;
+    }
+    .controls input {
+      background: #0f1117;
+      border: 1px solid #2f3545;
+      color: #e6e8ee;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+    }
+    #urlInput { width: 320px; max-width: 100%; }
+    #modelInput { width: 220px; max-width: 100%; }
+    button {
+      background: #4f7cff;
+      color: #fff;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: #3b66e8; }
+    button.secondary { background: #262b38; color: #cfd4e2; }
+    button.secondary:hover { background: #323848; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    #chat {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-width: 860px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .msg {
+      padding: 12px 15px;
+      border-radius: 12px;
+      line-height: 1.6;
+      font-size: 14.5px;
+      word-wrap: break-word;
+      max-width: 85%;
+    }
+    .msg.user {
+      white-space: pre-wrap;
+    }
+    .msg.assistant p { margin: 0 0 10px 0; }
+    .msg.assistant p:last-child { margin-bottom: 0; }
+    .msg.assistant h1, .msg.assistant h2, .msg.assistant h3 {
+      margin: 14px 0 6px 0;
+      color: #fff;
+      font-weight: 650;
+      line-height: 1.3;
+    }
+    .msg.assistant h1 { font-size: 19px; }
+    .msg.assistant h2 { font-size: 16.5px; }
+    .msg.assistant h3 { font-size: 15px; }
+    .msg.assistant ul, .msg.assistant ol {
+      margin: 6px 0 10px 22px;
+    }
+    .msg.assistant li { margin: 3px 0; }
+    .msg.assistant code {
+      background: #0d1017;
+      border: 1px solid #2b3142;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+      font-size: 13px;
+      color: #93c5fd;
+    }
+    .code-wrap {
+      position: relative;
+      margin: 10px 0;
+      background: #0b0d13;
+      border: 1px solid #2b3142;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    .code-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 10px;
+      background: #141822;
+      border-bottom: 1px solid #262b38;
+      font-size: 11.5px;
+      color: #8c95aa;
+      font-family: "Cascadia Code", Consolas, monospace;
+    }
+    .copy-btn {
+      background: #262b38;
+      color: #cfd4e2;
+      border: none;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: #374056; }
+    .code-wrap pre {
+      margin: 0;
+      padding: 12px;
+      overflow-x: auto;
+      font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #e6e8ee;
+    }
+    .code-wrap pre code {
+      background: none;
+      border: none;
+      padding: 0;
+      color: inherit;
+    }
+    .msg.assistant blockquote {
+      border-left: 3px solid #4f7cff;
+      padding: 4px 12px;
+      margin: 8px 0;
+      color: #b4bccf;
+      background: #141824;
+      border-radius: 0 6px 6px 0;
+    }
+    .msg.assistant hr {
+      border: none;
+      border-top: 1px solid #2b3142;
+      margin: 12px 0;
+    }
+    .msg.assistant a { color: #7aa2ff; text-decoration: none; }
+    .msg.assistant a:hover { text-decoration: underline; }
+    .msg.assistant details.think-box {
+      margin-bottom: 10px;
+      background: #131722;
+      border: 1px solid #262c3d;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 12.5px;
+      color: #939cb2;
+    }
+    .msg.assistant details.think-box summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: #7c87a2;
+    }
+    .user {
+      background: #2f57d6;
+      color: #fff;
+      align-self: flex-end;
+      border-bottom-right-radius: 4px;
+    }
+    .assistant {
+      background: #1a1e29;
+      border: 1px solid #262b38;
+      color: #e6e8ee;
+      align-self: flex-start;
+      border-bottom-left-radius: 4px;
+    }
+    .system {
+      background: transparent;
+      color: #8c95aa;
+      font-size: 12.5px;
+      align-self: center;
+      text-align: center;
+    }
+    footer {
+      background: #171a23;
+      border-top: 1px solid #262b38;
+      padding: 12px 16px;
+    }
+    .input-row {
+      max-width: 860px;
+      margin: 0 auto;
+      display: flex;
+      gap: 10px;
+    }
+    #prompt {
+      flex: 1;
+      background: #0f1117;
+      border: 1px solid #2f3545;
+      color: #fff;
+      padding: 11px 14px;
+      border-radius: 8px;
+      font-size: 14.5px;
+      resize: none;
+      min-height: 46px;
+      max-height: 180px;
+      font-family: inherit;
+    }
+    #prompt:focus { outline: none; border-color: #4f7cff; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Colab GPU Chat</h1>
+    <div class="controls">
+      <input id="urlInput" type="text" value="" placeholder="https://your-id.trycloudflare.com" />
+      <input id="modelInput" type="text" value="huihui_ai/qwen3-abliterated:8b" placeholder="Model name" />
+      <button class="secondary" id="clearBtn">Clear</button>
+    </div>
+  </header>
+
+  <div id="chat">
+    <div class="msg system">Connected to your Colab Tesla T4 GPU. Type a message below to start chatting.</div>
+  </div>
+
+  <footer>
+    <div class="input-row">
+      <textarea id="prompt" rows="1" placeholder="Type your message... (Enter to send, Shift+Enter for new line)"></textarea>
+      <button id="sendBtn">Send</button>
+    </div>
+  </footer>
+
+  <script>
+    const chatEl = document.getElementById("chat");
+    const promptEl = document.getElementById("prompt");
+    const sendBtn = document.getElementById("sendBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const urlInput = document.getElementById("urlInput");
+    const modelInput = document.getElementById("modelInput");
+
+    let history = [];
+
+    function escapeHtml(s) {
+      return s
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatInline(text) {
+      let s = escapeHtml(text);
+      const inlineCodes = [];
+      s = s.replace(/`([^`]+)`/g, (_, code) => {
+        const idx = inlineCodes.length;
+        inlineCodes.push(`<code>${code}</code>`);
+        return `\u0000CODE${idx}\u0000`;
+      });
+      s = s.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+      s = s.replace(/__(.+?)__/g, "<strong>$1</strong>");
+      s = s.replace(/(^|[\s(])\*(?!\s)(.+?)(?<!\s)\*/g, "$1<em>$2</em>");
+      s = s.replace(/~~(.+?)~~/g, "<del>$1</del>");
+      s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+      s = s.replace(/\u0000CODE(\d+)\u0000/g, (_, i) => inlineCodes[Number(i)]);
+      return s;
+    }
+
+    function renderMarkdown(raw) {
+      // Collapse <think>...</think> blocks cleanly if present
+      let thinkHtml = "";
+      let text = raw.replace(/<think>([\s\S]*?)<\/think>/gi, (_, inner) => {
+        const trimmed = inner.trim();
+        if (trimmed) {
+          thinkHtml += `<details class="think-box"><summary>Thinking</summary><div style="margin-top:6px;white-space:pre-wrap;">${escapeHtml(trimmed)}</div></details>`;
+        }
+        return "";
+      }).trim();
+
+      // Pull out fenced code blocks first
+      const codeBlocks = [];
+      text = text.replace(/```([a-zA-Z0-9_+-]*)\n?([\s\S]*?)```/g, (_, lang, code) => {
+        const idx = codeBlocks.length;
+        const safeLang = escapeHtml(lang || "code");
+        const safeCode = escapeHtml(code.replace(/\n$/, ""));
+        codeBlocks.push(
+          `<div class="code-wrap"><div class="code-header"><span>${safeLang}</span><button class="copy-btn" type="button" onclick="copyCode(this)">Copy</button></div><pre><code>${safeCode}</code></pre></div>`
+        );
+        return `\n\u0000BLOCK${idx}\u0000\n`;
+      });
+
+      const lines = text.split(/\r?\n/);
+      const out = [];
+      let listType = null;
+      let paraLines = [];
+
+      const flushPara = () => {
+        if (paraLines.length) {
+          out.push(`<p>${paraLines.map(formatInline).join("<br>")}</p>`);
+          paraLines = [];
+        }
+      };
+      const closeList = () => {
+        if (listType) {
+          out.push(`</${listType}>`);
+          listType = null;
+        }
+      };
+
+      for (const line of lines) {
+        const blockMatch = line.match(/^\u0000BLOCK(\d+)\u0000$/);
+        if (blockMatch) {
+          flushPara();
+          closeList();
+          out.push(codeBlocks[Number(blockMatch[1])]);
+          continue;
+        }
+        if (!line.trim()) {
+          flushPara();
+          closeList();
+          continue;
+        }
+        if (/^---+$|^\*\*\*+$/.test(line.trim())) {
+          flushPara();
+          closeList();
+          out.push("<hr>");
+          continue;
+        }
+        const hMatch = line.match(/^(#{1,3})\s+(.+)$/);
+        if (hMatch) {
+          flushPara();
+          closeList();
+          const lvl = hMatch[1].length;
+          out.push(`<h${lvl}>${formatInline(hMatch[2])}</h${lvl}>`);
+          continue;
+        }
+        const bqMatch = line.match(/^>\s?(.*)$/);
+        if (bqMatch) {
+          flushPara();
+          closeList();
+          out.push(`<blockquote>${formatInline(bqMatch[1])}</blockquote>`);
+          continue;
+        }
+        const ulMatch = line.match(/^\s*[-*]\s+(.+)$/);
+        if (ulMatch) {
+          flushPara();
+          if (listType !== "ul") {
+            closeList();
+            out.push("<ul>");
+            listType = "ul";
+          }
+          out.push(`<li>${formatInline(ulMatch[1])}</li>`);
+          continue;
+        }
+        const olMatch = line.match(/^\s*\d+\.\s+(.+)$/);
+        if (olMatch) {
+          flushPara();
+          if (listType !== "ol") {
+            closeList();
+            out.push("<ol>");
+            listType = "ol";
+          }
+          out.push(`<li>${formatInline(olMatch[1])}</li>`);
+          continue;
+        }
+        closeList();
+        paraLines.push(line);
+      }
+      flushPara();
+      closeList();
+
+      return thinkHtml + out.join("\n");
+    }
+
+    function copyCode(btn) {
+      const code = btn.closest(".code-wrap").querySelector("code").textContent;
+      navigator.clipboard.writeText(code).then(() => {
+        const old = btn.textContent;
+        btn.textContent = "Copied!";
+        setTimeout(() => { btn.textContent = old; }, 1200);
+      });
+    }
+
+    function addMsg(role, text) {
+      const div = document.createElement("div");
+      div.className = "msg " + role;
+      if (role === "assistant") {
+        div.innerHTML = renderMarkdown(text);
+      } else {
+        div.textContent = text;
+      }
+      chatEl.appendChild(div);
+      chatEl.scrollTop = chatEl.scrollHeight;
+      return div;
+    }
+
+    async function send() {
+      const text = promptEl.value.trim();
+      const baseUrl = urlInput.value.trim().replace(/\/+$/, "");
+      const model = modelInput.value.trim();
+      if (!text || !baseUrl || !model) return;
+
+      promptEl.value = "";
+      promptEl.style.height = "46px";
+      addMsg("user", text);
+      history.push({ role: "user", content: text });
+
+      const aiDiv = addMsg("assistant", "Thinking...");
+      sendBtn.disabled = true;
+
+      try {
+        const res = await fetch(baseUrl + "/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ model, messages: history, stream: false })
+        });
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error("HTTP " + res.status + ": " + errText);
+        }
+        const data = await res.json();
+        const reply = (data.message && data.message.content) ? data.message.content.trim() : "(empty response)";
+        aiDiv.innerHTML = renderMarkdown(reply);
+        history.push({ role: "assistant", content: reply });
+      } catch (err) {
+        aiDiv.textContent = "Error: " + err.message + "\n\n(Check that Colab Cell 4 is still running and the URL above matches.)";
+        history.pop();
+      } finally {
+        sendBtn.disabled = false;
+        promptEl.focus();
+        chatEl.scrollTop = chatEl.scrollHeight;
+      }
+    }
+
+    sendBtn.addEventListener("click", send);
+    clearBtn.addEventListener("click", () => {
+      history = [];
+      chatEl.innerHTML = '<div class="msg system">Chat cleared.</div>';
+    });
+    promptEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        send();
+      }
+    });
+    promptEl.addEventListener("input", () => {
+      promptEl.style.height = "46px";
+      promptEl.style.height = Math.min(promptEl.scrollHeight, 180) + "px";
+    });
+  </script>
+</body>
+</html>

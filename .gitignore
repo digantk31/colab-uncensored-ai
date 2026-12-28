@@ -1,0 +1,22 @@
+# Environment variables & secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Jupyter / Colab checkpoints & outputs
+.ipynb_checkpoints/
+outputs/
+*.log
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
